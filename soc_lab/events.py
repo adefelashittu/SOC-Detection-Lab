@@ -58,8 +58,10 @@ def windows_event(record):
         if old in event and new not in event:
             event[new] = event[old]
     event["kind"] = kind
-    event["time"] = str(record.get("UtcTime") or record.get("TimeCreated")
-                        or record.get("@timestamp") or "")
+    # Sysmon also has UtcTime, but the Security log doesn't. Using the one field
+    # both share keeps a timeline that mixes them in the right order.
+    event["time"] = str(record.get("TimeCreated") or record.get("@timestamp")
+                        or record.get("UtcTime") or "").replace("T", " ").rstrip("Z")
     event["host"] = str(record.get("Hostname") or "unknown").split(".")[0].upper()
     return event
 
