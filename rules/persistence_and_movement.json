@@ -1,0 +1,208 @@
+[
+  {
+    "id": "WIN-301",
+    "title": "Scheduled task created to run a shell or script",
+    "level": "high",
+    "attack": [
+      "T1053.005"
+    ],
+    "event": "process_create",
+    "match": {
+      "Image|endswith": "\\schtasks.exe",
+      "CommandLine|re": "/create.*(powershell|pwsh|cmd(\\.exe)?\\s+/c|mshta|wscript|cscript|rundll32|regsvr32)"
+    },
+    "why": "A scheduled task keeps malware running after a restart.",
+    "check": [
+      "Read the full command in the task",
+      "Is the task name trying to look like a Windows task?",
+      "Remove the task only after saving a copy"
+    ],
+    "false_positives": "IT automation"
+  },
+  {
+    "id": "WIN-302",
+    "title": "Program set to start at sign-in (Run key)",
+    "level": "high",
+    "attack": [
+      "T1547.001"
+    ],
+    "event": "registry_set",
+    "match": {
+      "TargetObject|re": "\\\\CurrentVersion\\\\(Run|RunOnce)\\\\",
+      "Details|re": "powershell|pwsh|cmd(\\.exe)?\\s+/c|mshta|wscript|cscript|rundll32|regsvr32|\\\\(temp|appdata|programdata|public)\\\\"
+    },
+    "why": "Run keys start a program each time someone signs in.",
+    "check": [
+      "Look at the program or script the value points to",
+      "When was it added, and by which process?"
+    ],
+    "false_positives": "Chat, sync and update apps that install into AppData"
+  },
+  {
+    "id": "WIN-303",
+    "title": "Logon script added to a user profile",
+    "level": "high",
+    "attack": [
+      "T1037.001"
+    ],
+    "event": "registry_set",
+    "match": {
+      "TargetObject|endswith": "\\Environment\\UserInitMprLogonScript"
+    },
+    "why": "This rarely used setting runs a script at sign-in.",
+    "check": [
+      "Read the script it points to"
+    ],
+    "false_positives": "Rare. Group Policy logon scripts do not use this value"
+  },
+  {
+    "id": "WIN-304",
+    "title": "Service changed or created to run a shell",
+    "level": "critical",
+    "attack": [
+      "T1543.003",
+      "T1569.002"
+    ],
+    "event": "registry_set",
+    "match": {
+      "TargetObject|re": "\\\\Services\\\\[^\\\\]+\\\\ImagePath$",
+      "Details|re": "powershell|pwsh|cmd(\\.exe)?\\s+/c|mshta|wscript|cscript|rundll32|regsvr32"
+    },
+    "why": "Services run with high rights and start on their own.",
+    "check": [
+      "Which service, and what did its path use to be?",
+      "Was the service started?"
+    ],
+    "false_positives": "A few badly packaged products"
+  },
+  {
+    "id": "WIN-305",
+    "title": "Service started a shell",
+    "level": "high",
+    "attack": [
+      "T1569.002",
+      "T1543.003"
+    ],
+    "event": "process_create",
+    "match": {
+      "ParentImage|endswith": "\\services.exe",
+      "Image|endswith": [
+        "\\cmd.exe",
+        "\\powershell.exe",
+        "\\pwsh.exe"
+      ]
+    },
+    "why": "Remote tools such as PsExec run commands by creating a short-lived service.",
+    "check": [
+      "Which account made the network logon just before?",
+      "Check the machine it came from"
+    ],
+    "false_positives": "Some management agents"
+  },
+  {
+    "id": "WIN-306",
+    "title": "UAC bypass registry key planted",
+    "level": "critical",
+    "attack": [
+      "T1548.002"
+    ],
+    "event": "registry_set",
+    "match": {
+      "TargetObject|re": "\\\\(ms-settings|mscfile|exefile)\\\\shell\\\\open\\\\command\\\\"
+    },
+    "why": "Windows tools that run as administrator read this key, so changing it hijacks them.",
+    "check": [
+      "Read the planted command",
+      "Look for fodhelper or eventvwr starting next"
+    ],
+    "false_positives": "None known in normal use"
+  },
+  {
+    "id": "WIN-307",
+    "title": "Local account created from the command line",
+    "level": "high",
+    "attack": [
+      "T1136.001"
+    ],
+    "event": "process_create",
+    "match": {
+      "CommandLine|re": "\\bnet1?(\\.exe)?\"?\\s+user\\b.*\\s/add\\b"
+    },
+    "why": "A new local account is a simple way to keep access.",
+    "check": [
+      "Was the account added to Administrators?",
+      "Disable it until someone claims it"
+    ],
+    "false_positives": "Helpdesk staff and build scripts"
+  },
+  {
+    "id": "WIN-308",
+    "title": "Command run through WMI",
+    "level": "high",
+    "attack": [
+      "T1047"
+    ],
+    "event": "process_create",
+    "match": {
+      "Image|endswith": "\\wmic.exe",
+      "CommandLine|contains_all": [
+        "process",
+        "call",
+        "create"
+      ]
+    },
+    "why": "WMI can start programs on another computer without installing anything.",
+    "check": [
+      "Is there a /node: value? Check that computer too"
+    ],
+    "false_positives": "Inventory and deployment scripts"
+  },
+  {
+    "id": "WIN-309",
+    "title": "WMI service started a shell or net command",
+    "level": "high",
+    "attack": [
+      "T1047"
+    ],
+    "event": "process_create",
+    "match": {
+      "ParentImage|endswith": "\\wmiprvse.exe",
+      "Image|endswith": [
+        "\\cmd.exe",
+        "\\powershell.exe",
+        "\\pwsh.exe",
+        "\\net.exe"
+      ]
+    },
+    "why": "This is the receiving end of a remote WMI command.",
+    "check": [
+      "Find the network logon just before it to see where it came from"
+    ],
+    "false_positives": "Management software such as SCCM"
+  },
+  {
+    "id": "WIN-310",
+    "title": "Accounts or groups listed with net",
+    "level": "low",
+    "attack": [
+      "T1087.001",
+      "T1069.001"
+    ],
+    "event": "process_create",
+    "match": {
+      "Image|endswith": [
+        "\\net.exe",
+        "\\net1.exe"
+      ],
+      "CommandLine|re": "\\bnet1?(\\.exe)?\"?\\s+(user|localgroup|group)\\b"
+    },
+    "exclude": {
+      "CommandLine|re": "\\s/(add|delete|active)"
+    },
+    "why": "Attackers look around before they act. Weak on its own, useful beside other alerts.",
+    "check": [
+      "What else did the same process do in the next few minutes?"
+    ],
+    "false_positives": "Administrators do this every day"
+  }
+]

@@ -1,0 +1,198 @@
+[
+  {
+    "id": "WIN-101",
+    "title": "PowerShell running an encoded command",
+    "level": "high",
+    "attack": [
+      "T1059.001",
+      "T1027"
+    ],
+    "event": "process_create",
+    "match": {
+      "CommandLine|re": "powershell(\\.exe)?\"?\\s.*-e(c|nc|ncodedcommand)?\\s+[A-Za-z0-9+/=]{40,}"
+    },
+    "why": "Base64 hides what a command does from anyone reading the log.",
+    "check": [
+      "Decode the text (base64, then UTF-16LE) and read it",
+      "What started PowerShell?",
+      "Did it connect out afterwards?"
+    ],
+    "false_positives": "Some management and software-deployment tools encode their commands"
+  },
+  {
+    "id": "WIN-102",
+    "title": "Script host started PowerShell or a shell",
+    "level": "high",
+    "attack": [
+      "T1059.005",
+      "T1059.001"
+    ],
+    "event": "process_create",
+    "match": {
+      "ParentImage|endswith": [
+        "\\wscript.exe",
+        "\\cscript.exe"
+      ],
+      "Image|endswith": [
+        "\\powershell.exe",
+        "\\pwsh.exe",
+        "\\cmd.exe"
+      ]
+    },
+    "why": "A double-clicked .vbs or .js file that opens PowerShell is a common way malware starts.",
+    "check": [
+      "Find the script file and where it came from",
+      "Who opened it, and was it an email attachment or download?"
+    ],
+    "false_positives": "Old logon scripts and in-house admin scripts"
+  },
+  {
+    "id": "WIN-103",
+    "title": "mshta running a script from its command line or the web",
+    "level": "high",
+    "attack": [
+      "T1218.005"
+    ],
+    "event": "process_create",
+    "match": {
+      "Image|endswith": "\\mshta.exe",
+      "CommandLine|contains": [
+        "vbscript:",
+        "javascript:",
+        "http://",
+        "https://"
+      ]
+    },
+    "why": "mshta is a trusted Windows program, so attackers use it to run scripts past simple blocks.",
+    "check": [
+      "Read the script in the command line",
+      "What did mshta start next?"
+    ],
+    "false_positives": "Very old internal web applications"
+  },
+  {
+    "id": "WIN-104",
+    "title": "regsvr32 loading a remote script",
+    "level": "critical",
+    "attack": [
+      "T1218.010"
+    ],
+    "event": "process_create",
+    "match": {
+      "Image|endswith": "\\regsvr32.exe",
+      "CommandLine|re": "/i:\\s*\"?(https?|ftp):|scrobj\\.dll"
+    },
+    "why": "regsvr32 can download and run a script without registering anything (the \"Squiblydoo\" trick).",
+    "check": [
+      "Block the web address",
+      "Look for a PowerShell child process",
+      "Search other hosts for the same address"
+    ],
+    "false_positives": "Rare. Treat as real until shown otherwise"
+  },
+  {
+    "id": "WIN-105",
+    "title": "cmstp installing a profile silently",
+    "level": "high",
+    "attack": [
+      "T1218.003",
+      "T1548.002"
+    ],
+    "event": "process_create",
+    "match": {
+      "Image|endswith": "\\cmstp.exe",
+      "CommandLine|re": "\\s/(s|au)\\b"
+    },
+    "why": "A crafted .inf file makes cmstp run commands with administrator rights and no prompt.",
+    "check": [
+      "Read the .inf file",
+      "Look for an elevated cmd.exe or PowerShell just after"
+    ],
+    "false_positives": "Corporate VPN or dial-up profile installers"
+  },
+  {
+    "id": "WIN-106",
+    "title": "File downloaded with bitsadmin",
+    "level": "medium",
+    "attack": [
+      "T1197",
+      "T1105"
+    ],
+    "event": "process_create",
+    "match": {
+      "Image|endswith": "\\bitsadmin.exe",
+      "CommandLine|contains": [
+        "/transfer",
+        "/addfile"
+      ]
+    },
+    "why": "bitsadmin downloads files through a trusted Windows service.",
+    "check": [
+      "Check the address and the saved file",
+      "Was the file run afterwards?"
+    ],
+    "false_positives": "Old software-update scripts"
+  },
+  {
+    "id": "WIN-107",
+    "title": "Windows Firewall opened from the command line",
+    "level": "medium",
+    "attack": [
+      "T1562.004"
+    ],
+    "event": "process_create",
+    "match": {
+      "Image|endswith": "\\netsh.exe",
+      "CommandLine|re": "firewall.*(add\\s+rule.*action=allow|add\\s+portopening|state\\s+off)"
+    },
+    "why": "Opening a port gives an attacker a way back in.",
+    "check": [
+      "Which port, and what is listening on it?",
+      "Is there a change request for it?"
+    ],
+    "false_positives": "Installers and administrators opening a port on purpose"
+  },
+  {
+    "id": "WIN-108",
+    "title": "fodhelper started another program",
+    "level": "critical",
+    "attack": [
+      "T1548.002"
+    ],
+    "event": "process_create",
+    "match": {
+      "ParentImage|endswith": "\\fodhelper.exe"
+    },
+    "exclude": {
+      "Image|endswith": [
+        "\\fodhelper.exe",
+        "\\werfault.exe",
+        "\\conhost.exe"
+      ]
+    },
+    "why": "fodhelper runs as administrator without a prompt, and can be tricked into starting anything.",
+    "check": [
+      "Check the ms-settings registry key for the planted command",
+      "What did the new process do?"
+    ],
+    "false_positives": "None known. fodhelper does not normally start shells"
+  },
+  {
+    "id": "WIN-109",
+    "title": "Windows event log cleared",
+    "level": "medium",
+    "attack": [
+      "T1070.001"
+    ],
+    "event": "log_cleared",
+    "match": {
+      "EventID": "1102"
+    },
+    "why": "Clearing the Security log removes evidence.",
+    "check": [
+      "Who cleared it?",
+      "Use forwarded copies of the log to see what came before"
+    ],
+    "false_positives": "Administrators and lab machines being reset"
+  }
+]
