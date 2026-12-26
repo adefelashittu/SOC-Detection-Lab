@@ -4,7 +4,7 @@
 |---|---|
 | **Verdict** | Real attack, no sign that it worked in this log |
 | **Severity** | Medium |
-| **Evidence** | `openssh_2k.log`: 2,000 lines from a real server (`LabSZ`), 10 December, 06:55 to 11:04 |
+| **Evidence** | `openssh_2k.log`: 2,000 lines from a research lab's server (`LabSZ`), published by [Loghub](https://github.com/logpai/loghub). 10 December, 06:55 to 11:04 |
 | **ATT&CK** | T1110 Brute Force, T1110.001 Password Guessing |
 
 ## Summary

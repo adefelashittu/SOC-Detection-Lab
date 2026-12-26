@@ -4,13 +4,13 @@
 |---|---|
 | **Verdict** | Real attack, successful |
 | **Severity** | Critical |
-| **Evidence** | `empire_uac_shellapi_fodhelper.zip`: 4,139 Windows events from a lab recording of a real attack tool |
+| **Evidence** | `empire_uac_shellapi_fodhelper.zip`: 4,139 Windows events from a lab recording of a real attack tool, from [Security-Datasets](https://github.com/OTRF/Security-Datasets) |
 | **Host and user** | WORKSTATION5, `THESHIRE\pgustavo` |
 | **ATT&CK** | T1548.002 Bypass UAC, T1059.001 PowerShell, T1027 Obfuscated Files or Information, T1562.001 Disable or Modify Tools, T1112 Modify Registry |
 
 ## Summary
 
-PowerShell running as a normal user planted a command in the registry, then started `fodhelper.exe`. Windows normally lets that program run as administrator without asking, and it ran the planted command. Under four seconds later an administrator PowerShell was connected to `10.10.10.5` on port 80. The registry keys were then deleted.
+PowerShell running as a normal user planted a command in the registry, then started `fodhelper.exe`. Windows normally lets that program run as administrator without asking, and it ran the planted command. About five seconds after the command was planted, an administrator PowerShell was connected to `10.10.10.5` on port 80. The planted registry entries were then deleted.
 
 ## Timeline (4 September 2020)
 
@@ -23,7 +23,8 @@ PowerShell running as a normal user planted a command in the registry, then star
 | 07:30:16.209 | **High** | fodhelper starts PowerShell (7820) | WIN-108 |
 | 07:30:17.521 | **High** | That starts a second PowerShell (3936) with the encoded script | WIN-101 |
 | 07:30:18.905 | **High** | Process 3936 connects to `10.10.10.5:80` | |
-| 07:30:18.926 | **High** | The `ms-settings` registry keys are deleted | |
+| 07:30:18.926 | Medium | Process 1376 starts deleting the `ms-settings` registry keys | |
+| 07:30:19.928 | Medium | Process 1376 deletes the encoded script from `HKCU\Software\Microsoft\Windows\Update` | |
 | 07:30:55.754 | **High** | Process 3936 runs `whoami` | |
 
 ## How the evidence fits together
@@ -38,7 +39,7 @@ PowerShell running as a normal user planted a command in the registry, then star
 1. Isolate WORKSTATION5 now. The attacker has administrator rights on it.
 2. Block `10.10.10.5`, and search other hosts for connections to it.
 3. Treat every account signed in to the machine as exposed, starting with `pgustavo`.
-4. Capture memory before rebooting. The script lives there, and the registry keys are already gone.
+4. Capture memory before rebooting. The script lives there, and the registry copies are already gone.
 5. Set User Account Control to "Always notify", and don't use administrator accounts for daily work. This bypass needs the user to be a local administrator.
 
 ## What I'd still want to know

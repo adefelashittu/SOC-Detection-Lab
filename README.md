@@ -22,6 +22,8 @@ The rules were written using 22 of the Windows recordings, then committed. Only 
 
 The second row is the one to judge. A rule that catches the attack it was written for proves very little. The [full results](docs/results.md) list every recording, and [what the rules miss](docs/backlog.md) explains each gap and what I plan to do about it.
 
+**Whose labels?** The technique for each recording is my reading of what the attack does. The dataset's authors use the same label for 36 of the 42. By their labels, the held-back score is 7 of 20, because they file `empire_smbexec` under T1021.002 (Windows admin shares) and the rules named T1569.002 (service execution).
+
 **Not measured:** how often the rules raise false alarms on an ordinary network. These recordings are short and mostly contain attacks. One rule is already known to be noisy.
 
 ## Quick start

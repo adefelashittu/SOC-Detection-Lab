@@ -6,7 +6,7 @@ Once a rule is written after looking at a held-back recording, that recording ha
 
 ## Fix first: a noisy rule
 
-- **WIN-102 raised 109 false alerts in one recording.** They came from `gatherNetworkInfo.vbs`, a diagnostic script that ships with Windows and is started by `netsh.exe`. It runs over a hundred `cmd.exe` commands. The rule needs to recognise that script without ignoring every script that uses the same name from another folder.
+- **WIN-102 raised 109 false alerts in one recording.** All of them came from `gatherNetworkInfo.vbs`, a diagnostic script that ships with Windows and is started by `netsh.exe`. It runs over a hundred `cmd.exe` commands. The rule needs to recognise that script without ignoring every script that uses the same name from another folder.
 
 ## Missed completely
 
