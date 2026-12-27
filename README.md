@@ -53,7 +53,7 @@ $ python3 main.py scan data/empire_uac_shellapi_fodhelper.zip --level critical
 
 | Command | What it does |
 |---|---|
-| `scan FILE...` | Look for attacks in Windows events (`.json` lines or a `.zip` of them) or an sshd log |
+| `scan FILE...` | Look for attacks in Windows events (`.json` lines or a `.zip` of them) or an sshd log with classic timestamps (`Dec 10 06:55:46`) |
 | `scan ... --level high` | Hide anything less serious |
 | `scan ... -o report.md` | Save a triage report (`.md` or `.json`) |
 | `fetch` | Download the recordings |

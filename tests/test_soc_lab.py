@@ -144,6 +144,10 @@ class SshAlerts(unittest.TestCase):
         self.assertEqual(self.ids(*fast[:9]), [])
         self.assertEqual(self.ids(*slow), [])
 
+    def test_newer_openssh_process_name_is_read(self):
+        lines = [failed("198.51.100.7", when="10:00:%02d" % n) for n in range(10)]
+        self.assertEqual(self.ids(*[line.replace("sshd[", "sshd-session[") for line in lines]), ["SSH-001"])
+
     def test_repeated_message_counts_every_failure(self):
         line = ("Jan  5 10:00:00 srv sshd[1]: message repeated 12 times: "
                 "[ Failed password for root from 198.51.100.7 port 5000 ssh2]")

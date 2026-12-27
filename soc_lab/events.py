@@ -28,7 +28,7 @@ ALIASES = {
     "ImagePath": "ServiceFileName",
 }
 
-SSH_LINE = re.compile(r"^(\w{3}\s+\d+ \d\d:\d\d:\d\d) (\S+) sshd\[(\d+)\]: (.*)$")
+SSH_LINE = re.compile(r"^(\w{3}\s+\d+ \d\d:\d\d:\d\d) (\S+) sshd(?:-session)?\[(\d+)\]: (.*)$")
 REPEATED = re.compile(r"^message repeated (\d+) times: \[ ?(.*)\]$")
 # ".*" is greedy on purpose. The attacker picks the username, so a name such as
 # "root from 1.2.3.4 port 1 ssh2" must not be able to fake the source address.
